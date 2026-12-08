@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Public Transport App</title>
+<meta name="claude:search" content="Smart Public Transport App is a route finder for buses and metro. Users register, log in, search a source and destination and see transport, stops, fare and estimated time. An admin panel manages transport, routes and stops. Similar to a city bus and metro journey planner.">
+<style>
+:root{--bg:#f1f5f4;--sf:#fff;--ink:#12302e;--mut:#5b7370;--ln:#d8e3e1;--br:#0f8f7e;--brt:#fff;--nv:#0b2f2c;--nvt:#fff;--ok:#1e8e3e;--bad:#c5221f;--c1:#0f8f7e;--c2:#3b6fd4;--c3:#e07b12;--c4:#7048e8;--c5:#c2255c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a19;--sf:#122927;--ink:#e6f2f0;--mut:#93b0ac;--ln:#24413e;--br:#2fc7b2;--brt:#06201d;--nv:#07211f;--ok:#4cc26b;--bad:#ff7b78;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1a19;--sf:#122927;--ink:#e6f2f0;--mut:#93b0ac;--ln:#24413e;--br:#2fc7b2;--brt:#06201d;--nv:#07211f;--ok:#4cc26b;--bad:#ff7b78;color-scheme:dark}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h2,h3{margin:0 0 10px;line-height:1.2}
+.logo{font-weight:800;font-size:21px;color:var(--br)}
+header{background:var(--nv);color:var(--nvt);display:flex;align-items:center;gap:16px;padding:10px 18px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav button{background:none;border:0;color:#c5dedb;padding:8px 12px;border-radius:6px;font:inherit;cursor:pointer}
+nav button.on{color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 -2px 0 var(--br)}
+main{max-width:1000px;margin:0 auto;padding:22px 16px 60px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{border-radius:10px;padding:14px;color:#fff}.stat b{display:block;font-size:26px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:520px}
+th{text-align:left;background:var(--nv);color:var(--nvt);padding:9px 10px}td{padding:9px 10px;border-bottom:1px solid var(--ln)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+label{display:block;font-weight:600;font-size:13px}
+input,select{width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--br);outline-offset:1px}
+.btn{background:var(--br);color:var(--brt);border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.alt{background:var(--nv);color:var(--nvt)}.btn.gh{background:var(--bg);color:var(--ink);border:1px solid var(--ln)}.btn.sm{padding:4px 10px;font-size:13px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--br);color:var(--brt)}.tag.Metro{background:var(--c2);color:#fff}
+.msg{padding:10px 12px;border-radius:6px;margin-top:12px;border:1px solid var(--bad);color:var(--bad)}.msg.ok{border-color:var(--ok);color:var(--ok)}
+.res{display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+.info{text-align:right}.info b{font-size:20px}
+.path{display:flex;flex-wrap:wrap;gap:4px 0;margin-top:6px}
+.path span{padding:2px 8px;border-left:3px solid var(--ln);font-size:13px}.path span.e{border-color:var(--br);font-weight:700}
+.auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--nv);color:#fff;padding:20px;text-align:center}
+.auth .box{background:var(--sf);color:var(--ink);border-radius:10px;padding:22px;width:100%;max-width:350px;text-align:left;margin-top:16px}
+.auth .btn{width:100%;margin-top:14px}.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}
+small,.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const K='smart_transport_v1';
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function seed(){
+ const stops=[['Sector 62','Noida'],['Sector 18','Noida'],['Botanical Garden','Noida'],['Noida City Centre','Noida'],['Mayur Vihar','East Delhi'],['Akshardham','East Delhi'],['Rajiv Chowk','Connaught Place'],['Anand Vihar','Delhi'],['Okhla','South Delhi'],['Nehru Place','South Delhi'],['Sector 15','Noida'],['Electronic City','Noida']].map((s,i)=>({id:'S'+(i+1),name:s[0],location:s[1]}));
+ const transport=[{id:'T1',number:'Bus 410',type:'Bus',fare:30},{id:'T2',number:'Metro Blue Line',type:'Metro',fare:60},{id:'T3',number:'Bus 966',type:'Bus',fare:25},{id:'T4',number:'Bus 515',type:'Bus',fare:20}];
+ const routes=[{id:'R1',tid:'T1',time:55,stops:['Sector 62','Sector 18','Botanical Garden','Okhla','Nehru Place']},{id:'R2',tid:'T2',time:50,stops:['Electronic City','Sector 62','Noida City Centre','Botanical Garden','Mayur Vihar','Akshardham','Rajiv Chowk']},{id:'R3',tid:'T3',time:45,stops:['Anand Vihar','Mayur Vihar','Sector 15','Noida City Centre','Sector 62']},{id:'R4',tid:'T4',time:35,stops:['Sector 18','Sector 15','Mayur Vihar','Okhla']}];
+ const users=[{id:'U1',name:'Administrator',email:'admin@transport.com',password:'admin123',role:'admin'},{id:'U2',name:'Demo User',email:'user@transport.com',password:'user123',role:'user'}];
+ return{users,transport,stops,routes,searches:0,seq:{U:3,T:5,S:13,R:5}};
+}
+function load(){try{const r=localStorage.getItem(K);if(r)return JSON.parse(r)}catch(x){}return seed()}
+let S=load(),cur=null,view='search',flash='',ok=false,mode='login',res=null,qa='',qb='',edit='',fq='';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}};
+const nid=(k)=>k+(S.seq[k]++);
+const val=id=>(document.getElementById(id)||{}).value||'';
+const TR=id=>S.transport.find(t=>t.id===id)||{number:'—',type:'Bus',fare:0};
+const msg=(m,g)=>{flash=m;ok=!!g;draw()};
+const opt=(a,k,l,sel)=>a.map(x=>`<option value="${e(x[k])}"${x[k]===sel?' selected':''}>${e(l(x))}</option>`).join('');
+function find(a,b){a=a.trim().toLowerCase();b=b.trim().toLowerCase();const out=[];
+ S.routes.forEach(r=>{const n=r.stops.map(x=>x.toLowerCase());const i=n.findIndex(x=>x.includes(a));const j=n.findIndex((x,k)=>k>i&&x.includes(b));
+  if(i>=0&&j>i){const t=TR(r.tid);out.push({r,t,i,j,seg:r.stops.slice(i,j+1),time:Math.max(5,Math.round(r.time*(j-i)/(n.length-1)))})}});
+ return out.sort((x,y)=>x.time-y.time)}
+function auth(){
+ if(mode==='login'){const u=S.users.find(x=>x.email===val('em').trim().toLowerCase()&&x.password===val('pw'));
+  if(!u)return msg('Wrong e-mail or password.');cur=u;view=u.role==='admin'?'dash':'search';flash='';res=null;draw()}
+ else{const n=val('nm').trim(),m=val('em').trim().toLowerCase(),p=val('pw');
+  if(!n||!/^\S+@\S+\.\S+$/.test(m)||p.length<6)return msg('Enter your name, a valid e-mail and a password of at least 6 characters.');
+  if(S.users.some(x=>x.email===m))return msg('This e-mail is already registered. Please log in.');
+  S.users.push({id:nid('U'),name:n,email:m,password:p,role:'user'});save();mode='login';msg('Registration successful. Please log in.',1)}}
+function search(){qa=val('qa');qb=val('qb');if(!qa.trim()||!qb.trim())return msg('Enter both source and destination.');
+ res=find(qa,qb);S.searches++;save();flash='';draw()}
+function swap(){const a=val('qa');qa=val('qb');qb=a;res=null;draw()}
+function addT(){const n=val('tn').trim(),f=+val('tf');if(!n||f<0||val('tf')==='')return msg('Enter the number/name and a fare of 0 or more.');
+ if(edit){const t=S.transport.find(x=>x.id===edit);t.number=n;t.type=val('tt');t.fare=f;edit=''}else S.transport.push({id:nid('T'),number:n,type:val('tt'),fare:f});save();msg('Transport saved.',1)}
+function editT(id){edit=id;flash='';draw()}
+function addS(){const n=val('sn').trim();if(!n)return msg('Enter the stop name.');if(S.stops.some(x=>x.name.toLowerCase()===n.toLowerCase()))return msg('This stop already exists.');
+ S.stops.push({id:nid('S'),name:n,location:val('sloc').trim()});save();msg('Stop added.',1)}
+function addR(){const st=val('rs').split(',').map(x=>x.trim()).filter(Boolean),t=+val('rt');
+ if(st.length<2||!(t>0)||!val('rtr'))return msg('Choose a transport, enter at least 2 stops (comma separated) and the total time in minutes.');
+ st.forEach(n=>{if(!S.stops.some(x=>x.name.toLowerCase()===n.toLowerCase()))S.stops.push({id:nid('S'),name:n,location:''})});
+ S.routes.push({id:nid('R'),tid:val('rtr'),time:t,stops:st});save();msg('Route added.',1)}
+function del(k,id,b){if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Sure?';return}
+ if(k==='transport'&&S.routes.some(r=>r.tid===id))return msg('This transport is used on a route. Delete the route first.');
+ if(k==='stops'){const s=S.stops.find(x=>x.id===id);if(S.routes.some(r=>r.stops.includes(s.name)))return msg('This stop is used on a route. Delete the route first.')}
+ S[k]=S[k].filter(x=>x.id!==id);save();msg('Deleted.',1)}
+const go=v=>{view=v;flash='';edit='';draw()};
+const out=()=>{cur=null;res=null;flash='';draw()};
+const pad=()=>flash?`<div class="msg${ok?' ok':''}">${e(flash)}</div>`:'';
+const V={
+search(){return `<h2>Find your route</h2><div class="card"><div class="f"><label>Source<input id="qa" list="sl" value="${e(qa)}" placeholder="e.g. Sector 62"></label><label>Destination<input id="qb" list="sl" value="${e(qb)}" placeholder="e.g. Rajiv Chowk" onkeydown="if(event.key==='Enter')search()"></label><datalist id="sl">${S.stops.map(s=>`<option value="${e(s.name)}">`).join('')}</datalist><div><button class="btn" onclick="search()">Search route</button> <button class="btn gh" onclick="swap()">Swap</button></div></div>${pad()}</div>`+(res===null?'<p class="mut">Enter a source and destination to see buses and metro options with stops, fare and estimated time.</p>':res.length?res.map(x=>`<div class="card res"><div><span class="tag ${x.t.type}">${e(x.t.type)}</span> <b>${e(x.t.number)}</b><div class="mut">${x.seg.length-1} stop(s) after boarding</div><div class="path">${x.seg.map((s,k)=>`<span class="${k===0||k===x.seg.length-1?'e':''}">${e(s)}</span>`).join('')}</div></div><div class="info"><b>₹${x.t.fare}</b><div class="mut">Fare</div><b>${x.time} min</b><div class="mut">Est. time</div></div></div>`).join(''):'<div class="card">No matching route found. Try other stop names, or ask the admin to add the route.</div>')},
+stops(){const l=S.stops.filter(s=>(s.name+s.location).toLowerCase().includes(fq.toLowerCase()));return `<h2>Nearby bus / metro stops</h2><div class="card"><label>Search stops or area<input id="fq" value="${e(fq)}" placeholder="Stop or area" oninput="fq=this.value;draw('fq')"></label><div class="tw"><table><tr><th>Stop</th><th>Area</th><th>Services</th></tr>${l.map(s=>`<tr><td>${e(s.name)}</td><td>${e(s.location)||'—'}</td><td>${S.routes.filter(r=>r.stops.includes(s.name)).map(r=>e(TR(r.tid).number)).join(', ')||'—'}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No stops found.</td></tr>'}</table></div></div>`},
+dash(){const c=(l,n,k)=>`<div class="stat" style="background:var(--c${k})">${l}<b>${n}</b></div>`;return `<h2>Admin dashboard</h2><div class="stats">${c('Users',S.users.filter(u=>u.role==='user').length,1)+c('Transport',S.transport.length,2)+c('Routes',S.routes.length,3)+c('Stops',S.stops.length,4)+c('Searches',S.searches,5)}</div><div class="card"><h3>Routes</h3>${S.routes.map(r=>`<div style="padding:6px 0;border-bottom:1px solid var(--ln)"><b>${e(TR(r.tid).number)}</b>: ${e(r.stops[0])} → ${e(r.stops[r.stops.length-1])} <span class="mut">(${r.time} min)</span></div>`).join('')}</div>`},
+transport(){const t=S.transport.find(x=>x.id===edit)||{};return `<h2>Manage transport</h2><div class="card"><div class="f"><label>Bus / metro number<input id="tn" value="${e(t.number)}"></label><label>Type<select id="tt">${['Bus','Metro'].map(x=>`<option${t.type===x?' selected':''}>${x}</option>`).join('')}</select></label><label>Fare (₹)<input id="tf" type="number" min="0" value="${e(t.fare)}"></label><div><button class="btn" onclick="addT()">${edit?'Update':'Add'} transport</button>${edit?`<button class="btn gh" onclick="go('transport')">Cancel</button>`:''}</div></div>${pad()}</div><div class="card tw"><table><tr><th>ID</th><th>Number</th><th>Type</th><th>Fare</th><th></th></tr>${S.transport.map(x=>`<tr><td>${x.id}</td><td>${e(x.number)}</td><td>${x.type}</td><td>₹${x.fare}</td><td><button class="btn sm alt" onclick="editT('${x.id}')">Edit</button> <button class="btn sm gh" onclick="del('transport','${x.id}',this)">Delete</button></td></tr>`).join('')}</table></div>`},
+routes(){return `<h2>Manage routes</h2><div class="card"><div class="f"><label>Transport<select id="rtr">${opt(S.transport,'id',t=>t.number)}</select></label><label>Total time (min)<input id="rt" type="number" min="1"></label><label>Stops in order (comma separated)<input id="rs" placeholder="Sector 62, Sector 18, Okhla"></label><div><button class="btn" onclick="addR()">Add route</button></div></div>${pad()}</div><div class="card tw"><table><tr><th>ID</th><th>Transport</th><th>Stops</th><th>Time</th><th></th></tr>${S.routes.map(r=>`<tr><td>${r.id}</td><td>${e(TR(r.tid).number)}</td><td>${r.stops.map(e).join(' → ')}</td><td>${r.time} min</td><td><button class="btn sm gh" onclick="del('routes','${r.id}',this)">Delete</button></td></tr>`).join('')}</table></div>`},
+manage(){return `<h2>Manage stops</h2><div class="card"><div class="f"><label>Stop name<input id="sn"></label><label>Location / area<input id="sloc"></label><div><button class="btn" onclick="addS()">Add stop</button></div></div>${pad()}</div><div class="card tw"><table><tr><th>ID</th><th>Stop</th><th>Location</th><th></th></tr>${S.stops.map(s=>`<tr><td>${s.id}</td><td>${e(s.name)}</td><td>${e(s.location)||'—'}</td><td><button class="btn sm gh" onclick="del('stops','${s.id}',this)">Delete</button></td></tr>`).join('')}</table></div>`}
+};
+function draw(keep){const a=document.getElementById('app');
+ if(!cur){const L=mode==='login';a.innerHTML=`<div class="auth"><div class="logo" style="font-size:34px">Smart Public Transport</div><div>Smart route finder for bus and metro</div><div class="box"><div class="tabs"><button class="btn ${L?'':'gh'}" onclick="mode='login';flash='';draw()">Login</button><button class="btn ${L?'gh':''}" onclick="mode='register';flash='';draw()">Register</button></div>${L?'':'<label>Full name<input id="nm"></label><br>'}<label>Email<input id="em" type="email" value="${L?'user@transport.com':''}"></label><br><label>Password<input id="pw" type="password" value="${L?'user123':''}" onkeydown="if(event.key==='Enter')auth()"></label><button class="btn" onclick="auth()">${L?'Login':'Create account'}</button>${pad()}<p><small>Demo user: user@transport.com / user123<br>Admin: admin@transport.com / admin123</small></p></div></div>`;return}
+ const tabs=cur.role==='admin'?[['dash','Dashboard'],['transport','Transport'],['routes','Routes'],['manage','Stops']]:[['search','Route search'],['stops','Nearby stops']];
+ a.innerHTML=`<header><span class="logo">🚌 SmartTransit</span><nav>${tabs.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}</nav><span style="font-size:13px">${e(cur.name)}</span><button class="btn sm" onclick="out()">Logout</button></header><main>${V[view]()}</main>`;
+ if(keep){const i=document.getElementById(keep);if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}
+draw();
+</script>
+</body>
+</html>
